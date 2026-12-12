@@ -96,3 +96,13 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .shelf-note{margin-top:28px;font-size:14px;color:var(--muted)}
 @media (max-width:600px){.shelf{--h:180px;--sp:30px;--cw:120px;padding:0}}
 @media (prefers-reduced-motion:reduce){.book,.book *{transition:none!important}}
+/* spine colour from cover */
+.book .spine .sw{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(16px) saturate(1.15);transform:scale(1.3);z-index:0}
+.book.sampled .spine .sw{display:none}
+.book .spine::before,.book .spine::after{z-index:1}
+.book .spine span{position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.book .spine{isolation:isolate}
+.book .spine>.sw+span::after{content:none}
+.book.light .spine{color:#1c1915}
+.book.light .spine span{text-shadow:0 1px 1px rgba(255,255,255,.35)}
+.book.light .spine::before,.book.light .spine::after{background:rgba(28,25,21,.35)}

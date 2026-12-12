@@ -176,8 +176,22 @@
     const face=`<div class="ph">${esc(b.short||b.title)}</div>`+(b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
     const tag=b.url?'a':'div';
     const href=b.url?` href="${esc(b.url)}" target="_blank" rel="noopener"`:'';
-    return `<${tag} class="book" tabindex="0" style="--c:${c}"${href} title="${esc(b.title)}"><div class="inner"><div class="spine"><span>${esc(b.short||b.title)}</span></div><div class="cover">${face}</div></div></${tag}>`;
+    return `<${tag} class="book" tabindex="0" style="--c:${c}"${href} title="${esc(b.title)}"><div class="inner"><div class="spine">${b.cover?`<i class="sw" style="background-image:url('${esc(b.cover)}')"></i>`:''}<span>${esc(b.short||b.title)}</span></div><div class="cover">${face}</div></div></${tag}>`;
   }).join('');
+  // Match each spine to its cover colour; pick light or dark text. Falls back to the blurred-cover spine if the image can't be read.
+  shelf.querySelectorAll('.book').forEach((el,i)=>{
+    const b=books[i]; if(!b.cover) return;
+    const im=new Image(); im.crossOrigin='anonymous'; im.referrerPolicy='no-referrer';
+    im.onload=()=>{try{
+      const c=document.createElement('canvas'); c.width=c.height=12; const x=c.getContext('2d');
+      x.drawImage(im,0,0,12,12); const d=x.getImageData(0,0,12,12).data; let r=0,g=0,bl=0,n=0;
+      for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];bl+=d[k+2];n++}
+      r=Math.round(r/n);g=Math.round(g/n);bl=Math.round(bl/n);
+      el.style.setProperty('--c',`rgb(${r},${g},${bl})`); el.classList.add('sampled');
+      if((.299*r+.587*g+.114*bl)>165) el.classList.add('light');
+    }catch(e){}};
+    im.src=b.cover;
+  });
   if(matchMedia('(hover:none)').matches){
     shelf.addEventListener('click',e=>{const b=e.target.closest('.book');if(!b)return;
       if(!b.classList.contains('open')){e.preventDefault();shelf.querySelectorAll('.book.open').forEach(x=>x.classList.remove('open'));b.classList.add('open');}});
