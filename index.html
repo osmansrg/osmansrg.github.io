@@ -129,7 +129,7 @@
       <h2 class="serif">The bookshelf</h2>
       <p>62 titles on Amazon: journals, logbooks, guest books, guides, fiction and coloring books. Hover a spine to pull a book off the shelf.</p>
     </div>
-    <div class="shelf" id="shelf" aria-label="Books on Amazon"></div>
+    <div class="shelves" id="shelves-wrap" aria-label="Books on Amazon"></div>
   </div></section>
 
   <section id="shelves"><div class="wrap">
@@ -167,34 +167,40 @@
 <script src="books.js"></script>
 <script>
 (function(){
-  const shelf=document.getElementById('shelf');
-  const palette=['#2f4a3f','#7a2e1f','#1f2b3d','#b4532a','#4a3b2a','#6b7f5e','#141210','#8c6d3f','#3d2f4a','#a63d2f'];
-  const books=(window.BOOKS&&window.BOOKS.length)?window.BOOKS:Array.from({length:62},(_,i)=>({title:'SarginStudio',placeholder:true}));
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  shelf.innerHTML=books.map((b,i)=>{
-    const c=b.color||palette[i%palette.length];
+  const wrap=document.getElementById('shelves-wrap'); if(!wrap) return;
+  const books=window.BOOKS||[], shelves=window.SHELVES||[];
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const bookHTML=b=>{
     const face=`<div class="ph">${esc(b.short||b.title)}</div>`+(b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
-    const tag=b.url?'a':'div';
-    const href=b.url?` href="${esc(b.url)}" target="_blank" rel="noopener"`:'';
-    return `<${tag} class="book" tabindex="0" style="--c:${c}"${href} title="${esc(b.title)}"><div class="inner"><div class="spine">${b.cover?`<i class="sw" style="background-image:url('${esc(b.cover)}')"></i>`:''}<span>${esc(b.short||b.title)}</span></div><div class="cover">${face}</div></div></${tag}>`;
+    const sw=b.cover?`<i class="sw" style="background-image:url('${esc(b.cover)}')"></i>`:'';
+    return `<a class="book" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.title)}"><div class="spine">${sw}<span>${esc(b.short||b.title)}</span></div><div class="cover">${face}</div></a>`;
+  };
+  wrap.innerHTML=shelves.map(s=>{
+    const list=books.filter(b=>b.cat===s.id); if(!list.length) return '';
+    return `<div class="shelf-group"><h3>${esc(s.name)} <small>${list.length}</small></h3><div class="shelf">${list.map(bookHTML).join('')}</div></div>`;
   }).join('');
-  // Match each spine to its cover colour; pick light or dark text. Falls back to the blurred-cover spine if the image can't be read.
-  shelf.querySelectorAll('.book').forEach((el,i)=>{
-    const b=books[i]; if(!b.cover) return;
+  const els=[...wrap.querySelectorAll('.book')], byEl=new Map();
+  shelves.forEach(s=>books.filter(b=>b.cat===s.id).forEach(b=>byEl.set(els[byEl.size],b)));
+  // keep pop-out covers inside the shelf at its edges
+  const edges=()=>els.forEach(el=>{const sh=el.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect(),cw=parseFloat(getComputedStyle(el.parentElement).getPropertyValue('--cw'))||154;
+    const mid=r.left+r.width/2; el.classList.toggle('edge-l',mid-cw/2<sh.left); el.classList.toggle('edge-r',mid+cw/2>sh.right && !(mid-cw/2<sh.left));});
+  edges(); addEventListener('resize',edges);
+  // spine colour = cover colour; text colour by contrast
+  const lum=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+  els.forEach(el=>{const b=byEl.get(el); if(!b||!b.cover) return;
     const im=new Image(); im.crossOrigin='anonymous'; im.referrerPolicy='no-referrer';
-    im.onload=()=>{try{
-      const c=document.createElement('canvas'); c.width=c.height=12; const x=c.getContext('2d');
-      x.drawImage(im,0,0,12,12); const d=x.getImageData(0,0,12,12).data; let r=0,g=0,bl=0,n=0;
-      for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];bl+=d[k+2];n++}
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(im,0,0,16,16);
+      const d=x.getImageData(0,0,16,16).data;let r=0,g=0,bl=0,n=0;for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];bl+=d[k+2];n++}
       r=Math.round(r/n);g=Math.round(g/n);bl=Math.round(bl/n);
-      el.style.setProperty('--c',`rgb(${r},${g},${bl})`); el.classList.add('sampled');
-      if((.299*r+.587*g+.114*bl)>165) el.classList.add('light');
+      el.style.setProperty('--c',`rgb(${r},${g},${bl})`);el.classList.add('sampled');
+      const L=.2126*lum(r)+.7152*lum(g)+.0722*lum(bl);
+      if((L+.05)/(0.0118+.05) > (0.89+.05)/(L+.05)) el.classList.add('dark-text');
     }catch(e){}};
-    im.src=b.cover;
-  });
+    im.src=b.cover;});
+  // touch: first tap opens, second follows link
   if(matchMedia('(hover:none)').matches){
-    shelf.addEventListener('click',e=>{const b=e.target.closest('.book');if(!b)return;
-      if(!b.classList.contains('open')){e.preventDefault();shelf.querySelectorAll('.book.open').forEach(x=>x.classList.remove('open'));b.classList.add('open');}});
+    wrap.addEventListener('click',e=>{const b=e.target.closest('.book');if(!b)return;
+      if(!b.classList.contains('open')){e.preventDefault();els.forEach(x=>x.classList.remove('open'));b.classList.add('open');}});
   }
 })();
 </script>
