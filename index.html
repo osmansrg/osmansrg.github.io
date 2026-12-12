@@ -14,7 +14,7 @@
 <body>
 <header class="nav"><div class="wrap">
   <a class="logo" href="#top">Sargin<span>Studio</span></a>
-  <nav><ul><li><a href="#work">Work</a></li><li><a href="#shelves">Shelves</a></li><li><a href="#about">About</a></li></ul></nav>
+  <nav><ul><li><a href="#work">Work</a></li><li><a href="#books">Books</a></li><li><a href="#shelves">Shelves</a></li><li><a href="#about">About</a></li></ul></nav>
 </div></header>
 
 <main id="top">
@@ -30,7 +30,7 @@
 
   <div class="stats wrap">
     <div class="stat"><b class="serif">18</b><span>products on Craftwork</span></div>
-    <div class="stat"><b class="serif">50+</b><span>books on Amazon KDP</span></div>
+    <div class="stat"><b class="serif">62</b><span>books on Amazon KDP</span></div>
     <div class="stat"><b class="serif">5,500+</b><span>stock assets on Adobe Stock</span></div>
     <div class="stat"><b class="serif">6</b><span>marketplaces</span></div>
   </div>
@@ -124,6 +124,14 @@
     </div>
   </div></section>
 
+  <section id="books"><div class="wrap">
+    <div class="sec-head">
+      <h2 class="serif">The bookshelf</h2>
+      <p>62 journals, logbooks and guest books on Amazon. Hover a spine to pull a book off the shelf.</p>
+    </div>
+    <div class="shelf" id="shelf" aria-label="Books on Amazon"></div>
+  </div></section>
+
   <section id="shelves"><div class="wrap">
     <div class="sec-head">
       <h2 class="serif">More shelves</h2>
@@ -156,6 +164,26 @@
 
 <footer><div class="wrap"><span>&copy; 2026 SarginStudio</span><span>Made in Istanbul</span></div></footer>
 
+<script src="books.js"></script>
+<script>
+(function(){
+  const shelf=document.getElementById('shelf');
+  const palette=['#2f4a3f','#7a2e1f','#1f2b3d','#b4532a','#4a3b2a','#6b7f5e','#141210','#8c6d3f','#3d2f4a','#a63d2f'];
+  const books=(window.BOOKS&&window.BOOKS.length)?window.BOOKS:Array.from({length:62},(_,i)=>({title:'SarginStudio',placeholder:true}));
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  shelf.innerHTML=books.map((b,i)=>{
+    const c=b.color||palette[i%palette.length];
+    const face=b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy" decoding="async">`:`<div class="ph">${esc(b.title)}</div>`;
+    const tag=b.url?'a':'div';
+    const href=b.url?` href="${esc(b.url)}" target="_blank" rel="noopener"`:'';
+    return `<${tag} class="book" tabindex="0" style="--c:${c}"${href} title="${esc(b.title)}"><div class="inner"><div class="spine"><span>${esc(b.title)}</span></div><div class="cover">${face}</div></div></${tag}>`;
+  }).join('');
+  if(matchMedia('(hover:none)').matches){
+    shelf.addEventListener('click',e=>{const b=e.target.closest('.book');if(!b)return;
+      if(!b.classList.contains('open')){e.preventDefault();shelf.querySelectorAll('.book.open').forEach(x=>x.classList.remove('open'));b.classList.add('open');}});
+  }
+})();
+</script>
 <script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
