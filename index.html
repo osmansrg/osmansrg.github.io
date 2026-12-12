@@ -127,7 +127,7 @@
   <section id="books"><div class="wrap">
     <div class="sec-head">
       <h2 class="serif">The bookshelf</h2>
-      <p>62 journals, logbooks and guest books on Amazon. Hover a spine to pull a book off the shelf.</p>
+      <p>62 titles on Amazon: journals, logbooks, guest books, guides, fiction and coloring books. Hover a spine to pull a book off the shelf.</p>
     </div>
     <div class="shelf" id="shelf" aria-label="Books on Amazon"></div>
   </div></section>
@@ -173,10 +173,10 @@
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   shelf.innerHTML=books.map((b,i)=>{
     const c=b.color||palette[i%palette.length];
-    const face=b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy" decoding="async">`:`<div class="ph">${esc(b.title)}</div>`;
+    const face=`<div class="ph">${esc(b.short||b.title)}</div>`+(b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
     const tag=b.url?'a':'div';
     const href=b.url?` href="${esc(b.url)}" target="_blank" rel="noopener"`:'';
-    return `<${tag} class="book" tabindex="0" style="--c:${c}"${href} title="${esc(b.title)}"><div class="inner"><div class="spine"><span>${esc(b.title)}</span></div><div class="cover">${face}</div></div></${tag}>`;
+    return `<${tag} class="book" tabindex="0" style="--c:${c}"${href} title="${esc(b.title)}"><div class="inner"><div class="spine"><span>${esc(b.short||b.title)}</span></div><div class="cover">${face}</div></div></${tag}>`;
   }).join('');
   if(matchMedia('(hover:none)').matches){
     shelf.addEventListener('click',e=>{const b=e.target.closest('.book');if(!b)return;
